@@ -204,6 +204,9 @@ under the License.
               <includes>
                 <include>src/**/*.java</include>
               </includes>
+              <excludes>
+                <exclude>src/it/MCOMPILER-empty-source-files/**/*.java</exclude>
+              </excludes>
             </java>
             <pom>
               <includes>
@@ -251,6 +254,18 @@ under the License.
         </plugin>
       </plugins>
     </pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.rat</groupId>
+        <artifactId>apache-rat-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>src/it/MCOMPILER-empty-source-files/src/main/java/foo/EmptyFile.java</exclude>
+            <exclude>src/it/MCOMPILER-empty-source-files/src/main/java/foo/WhitespaceOnlyFile.java</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+    </plugins>
   </build>
 
   <profiles>

@@ -138,11 +138,15 @@ final class PathFilter extends SimpleFileVisitor<Path> {
     @Override
     public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
         if (matchers.matches(file)) {
-            sourceFiles.add(new SourceFile(
-                    sourceRoot,
-                    file,
-                    attrs,
-                    (incrementalExcludeMatchers != null) && incrementalExcludeMatchers.matches(file)));
+            // Skip empty or whitespace-only source files to prevent them from being
+            // incorrectly marked as stale in incremental compilation
+            if (attrs.size() > 0 && !isEmptyOrWhitespaceOnly(file)) {
+                sourceFiles.add(new SourceFile(
+                        sourceRoot,
+                        file,
+                        attrs,
+                        (incrementalExcludeMatchers != null) && incrementalExcludeMatchers.matches(file)));
+            }
         }
         return FileVisitResult.CONTINUE;
     }
@@ -199,10 +203,28 @@ final class PathFilter extends SimpleFileVisitor<Path> {
     }
 
     /**
+     * Checks if a file is empty or contains only whitespace characters.
+     * This is used to filter out empty source files that would otherwise be incorrectly
+     * marked as stale in incremental compilation (since they produce no output files).
+     *
+     * @param file the file to check
+     * @return {@code true} if the file contains only whitespace or is empty, {@code false} otherwise
+     * @throws IOException if an I/O error occurs reading the file
+     */
+    private static boolean isEmptyOrWhitespaceOnly(Path file) throws IOException {
+        try (var reader = Files.newBufferedReader(file)) {
+            int c;
+            while ((c = reader.read()) != -1) {
+                if (!Character.isWhitespace(c)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
      * Returns the concatenation of patterns specified in the source with the patterns specified in the plugin.
-     * As a side-effect, this method set the {@link #needRelativize} flag to {@code true} if at least one pattern
-     * does not start with {@code "**"}. The latter is a slight optimization for avoiding the need to relativize
-     * each path before to give it to a matcher when this relativization is not necessary.
      *
      * @param source  the patterns specified in the {@code <source>} element
      * @param plugin  the patterns specified in the {@code <plugin>} element, or null if none
